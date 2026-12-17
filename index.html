@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Release gate workflow</title>
+<meta name="claude:search" content="An animated, narrated workflow diagram of how any q.core repository is tested against the pre-release Go and No-Go gates. Steps appear one at a time in swim lanes for people, Claude and tools, each started by an event, with a spoken British English explanation and captions. Four parts: set up once, every release, the answer quality run on the golden set, and after the result. Monochrome line-drawn look with the arQuon logo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* Monochrome, line-drawn page: near-white ground, black ink, hairline frames with plus marks at the corners, a faint grid behind the diagram.
+   Colour is used only to tell the three personas apart. Layout: centred heading and controls, swim-lane stage on the left, spoken explanation on the right. */
+:root{color-scheme:light;--bg:#FCFCFC;--card:#FFFFFF;--ink:#1A1A1A;--muted:#666666;--soft:#737373;--line:#DEDEDE;--magenta:#E40A82;--blue:#3366FF;--stop:#B4232C;
+--display:"Space Grotesk",Inter,Arial,sans-serif;--body:Inter,Arial,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5}
+button,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.wrap{max-width:1240px;margin:0 auto;padding:0 24px 24px}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 0}
+.nav svg{display:block;width:112px;height:auto}
+.nav .tag{font-size:13px;color:var(--muted)}
+.frame{position:relative;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:44px 0 36px;text-align:center}
+.plus{position:absolute;width:11px;height:11px;pointer-events:none}
+.plus::before,.plus::after{content:"";position:absolute;background:var(--ink)}
+.plus::before{left:5px;top:0;width:1px;height:11px}
+.plus::after{top:5px;left:0;height:1px;width:11px}
+.plus.tl{left:-5px;top:-6px}.plus.tr{right:-5px;top:-6px}.plus.bl{left:-5px;bottom:-6px}.plus.br{right:-5px;bottom:-6px}
+.eyebrow{display:inline-block;border:1px solid var(--line);border-radius:4px;background:var(--card);padding:4px 10px;font-size:12px;color:var(--muted);margin-bottom:16px}
+h1{font-family:var(--display);font-weight:500;font-size:clamp(32px,5vw,52px);line-height:1.02;letter-spacing:-0.045em;margin:0 0 14px;text-wrap:balance}
+.sub{color:var(--muted);margin:0 auto;max-width:58ch}
+</style>
+<div class="wrap">
+<div class="nav">
+  <svg viewBox="-60 -10 2833 730" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="arQuon logo"><g><path d="M32.1109 281.139 82.5536 236.818 293 238 293 506 381 506 381 150 77.8 150.232 32.2322 197.336Z" fill="#070C1E"></path><path d="M381 299.2 94.3023 299.2 32 369 32 480.2 94.3023 550 381 550ZM302.453 387.2 126.792 387.2 110.547 405.4 110.547 443.8 126.792 462 302.453 462Z" fill="#070C1E" fill-rule="evenodd"></path><path d="M572.652 550 572.652 248.876 777 248.876 777 150 552.87 150 477 228.427 477 550Z" fill="#070C1E"></path><path d="M865 182 997 50 993 383.2 1245.4 634.1 1172.6 634.4 1084.2 550 997 550 865 418Z" fill="#070C1E"></path><path d="M1061 50 1193 50 1311 176 1311.12 291.879 1311 291.759 1310.65 536.749 1208.5 430.752 1208.67 192.804Z" fill="#070C1E"></path><path d="M1409 150 1409 480.2 1478.8 550 1707.2 550 1777 480.2 1777 150 1689 150 1689 443.8 1670.8 462 1515.2 462 1497 443.8 1497 150Z" fill="#070C1E"></path><path d="M1979.2 238 2152.57 238.707 2153 256.2 2153 443.8 2134.8 462 1979.2 462 1961 443.8 1961 256.2ZM1942.8 150 2171.2 150 2240.77 150.032 2241 480.2 2171.2 550 1942.8 550 1873 480.2 1873 219.8Z" fill="#070C1E" fill-rule="evenodd"></path><path d="M2425 550 2425 268.133 2443.2 247.888 2616.57 248.241 2617 268.133 2617 550 2705 550 2704.77 150.228 2635.2 150 2406.8 150 2337 227.643 2337 550Z" fill="#070C1E"></path></g></svg>
+  <span class="tag">q.core pre-release Go and No-Go gates</span>
+</div>
+<header class="frame">
+  <i class="plus tl"></i><i class="plus tr"></i><i class="plus bl"></i><i class="plus br"></i>
+  <span class="eyebrow">Any repository, tested the same way</span>
+  <h1>Release gate workflow</h1>
+  <p class="sub">Who does what, with which tool, and what starts each step. Press Play to hear every step explained as it appears.</p>
+
+<style>
+.bar{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center;justify-content:center;margin:26px 0 0}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.tab,.btn{border:1px solid var(--line);background:var(--card);border-radius:4px;padding:8px 14px;cursor:pointer;min-height:38px;font-size:14px}
+.tab[aria-selected="true"]{border-color:var(--ink);box-shadow:3px 3px 0 var(--ink)}
+.btn.primary{background:var(--ink);border-color:var(--ink);color:#fff;font-weight:500;min-width:96px}
+.btn:hover,.tab:hover{border-color:var(--ink)}
+.group{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center}
+.voice{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin:14px 0 0;font-size:14px}
+.voice label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.voice select{border:1px solid var(--line);border-radius:4px;padding:7px 10px;background:var(--card);max-width:240px;min-height:38px}
+.vnote{color:var(--muted);font-size:13px;margin:8px 0 0;min-height:1.5em}
+</style>
+  <div class="bar">
+    <div class="tabs" role="tablist" aria-label="Part of the process">
+      <button class="tab" role="tab" id="tab0" aria-selected="true">1. Set up once</button>
+      <button class="tab" role="tab" id="tab1" aria-selected="false">2. Every release</button>
+      <button class="tab" role="tab" id="tab2" aria-selected="false">3. Answer quality run</button>
+      <button class="tab" role="tab" id="tab3" aria-selected="false">4. After the result</button>
+    </div>
+  </div>
+  <div class="bar">
+    <div class="group">
+      <button class="btn primary" id="play">Play</button>
+      <button class="btn" id="back" aria-label="Previous step">Back</button>
+      <button class="btn" id="next" aria-label="Next step">Next</button>
+      <button class="btn" id="all">Show all steps</button>
+    </div>
+  </div>
+  <div class="voice">
+    <label><input type="checkbox" id="voiceOn" checked> Narration</label>
+    <select id="voiceSel" aria-label="Narration voice"></select>
+  </div>
+  <p class="vnote" id="vnote"></p>
+</header>
+
+<style>
+.status{display:flex;align-items:center;gap:14px;margin:18px 0 14px}
+.count{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums;min-width:10ch}
+.prog{flex:1;height:2px;background:var(--line)}
+.prog i{display:block;height:100%;width:0;background:var(--ink);transition:width .4s ease}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:22px;align-items:start}
+.stage{position:relative;padding:46px 10px 14px;border:1px solid var(--line);border-radius:4px;background-color:var(--card);background-image:linear-gradient(rgba(0,0,0,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(0,0,0,.035) 1px,transparent 1px);background-size:28px 28px}
+.cols,.row{display:grid;grid-template-columns:minmax(0,1.05fr) repeat(3,minmax(0,1.3fr));column-gap:12px}
+.lanes{position:absolute;inset:0;padding:0 10px;pointer-events:none}
+.lanes div{padding:13px 10px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.lanes .lh,.lanes .lc,.lanes .lt{border-left:1px dashed #C9C9C9}
+.dot{display:inline-block;width:9px;height:9px;margin-right:7px;vertical-align:baseline;background:var(--ink)}
+.dot.c{background:var(--magenta)}.dot.t{background:var(--blue)}
+.rows{position:relative;display:grid;gap:9px}
+.row{align-items:center;cursor:pointer}
+.row>*{grid-row:1}
+.ev{grid-column:1;border:1px dashed var(--ink);border-radius:4px;padding:6px 10px;font-size:12.5px;line-height:1.3;background:var(--card);text-align:center}
+.ev.stop{border-color:var(--stop);color:var(--stop)}
+.conn{height:0;border-top:1px dashed var(--ink);transform-origin:left center;margin:0 -6px}
+.row.isstop .conn{border-color:var(--stop)}
+.box{background:var(--card);border:1px solid #CFCFCF;border-left:4px solid var(--ink);border-radius:4px;padding:8px 10px;font-size:13.5px;line-height:1.32;display:grid;grid-template-columns:auto 1fr;gap:2px 8px;margin:0 6px}
+.box.c{border-left-color:var(--magenta)}.box.t{border-left-color:var(--blue)}.box.stop{border-left-color:var(--stop)}
+.num{grid-row:1 / span 2;font-family:var(--display);font-weight:600;font-variant-numeric:tabular-nums;color:var(--soft);min-width:1.5em}
+.who{display:none;font-size:12px;font-weight:600;color:var(--muted)}
+.ttl{grid-column:2}
+.ttl b{font-weight:600}
+.row.active .box{border-color:var(--ink);box-shadow:4px 4px 0 var(--ink)}
+.row.active .num{color:var(--ink)}
+.panel{position:sticky;top:14px;border:1px solid var(--line);border-radius:4px;background:var(--card);padding:18px}
+.chip{display:inline-block;border-radius:4px;padding:3px 9px;font-size:12px;font-weight:600;color:#fff;background:var(--ink)}
+.chip.c{background:var(--magenta)}.chip.t{background:var(--blue)}.chip.stop{background:var(--stop)}.chip.p{background:var(--card);color:var(--muted);border:1px solid var(--line)}
+.panel h2{font-family:var(--display);font-size:22px;font-weight:500;letter-spacing:-0.03em;line-height:1.15;margin:12px 0 8px;text-wrap:balance}
+.panel .evline{color:var(--muted);font-size:13px;margin:0 0 10px;min-height:1.4em}
+.panel p.say{margin:0;font-size:15.5px;max-width:65ch}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:16px 0 0;padding:14px 0 0;border-top:1px solid var(--line);font-size:12.5px;color:var(--muted)}
+.legend .evk{display:inline-block;width:22px;height:10px;border:1px dashed var(--ink);border-radius:3px;margin-right:6px;vertical-align:-1px}
+footer{color:var(--soft);font-size:12px;text-align:center;margin:26px 0 0}
+@media (max-width:900px){.main{grid-template-columns:1fr}.panel{position:static;order:-1}}
+@media (max-width:640px){
+  .wrap{padding:0 16px 20px}
+  .nav .tag{display:none}
+  .frame{padding:30px 0 26px}
+  .stage{padding:12px;background-image:none}
+  .lanes{display:none}
+  .row{display:block}
+  .ev{display:inline-block;margin:0 0 6px}
+  .conn{display:none}
+  .box{margin:0}
+  .who{display:block;grid-column:2}
+}
+</style>
+<div class="status"><span class="count" id="count"></span><div class="prog" aria-hidden="true"><i id="prog"></i></div></div>
+<div class="main">
+  <section class="stage" aria-label="Workflow diagram">
+    <div class="lanes cols" aria-hidden="true">
+      <div class="l0">Event</div>
+      <div class="lh"><span class="dot h"></span>Human</div>
+      <div class="lc"><span class="dot c"></span>Claude (AI)</div>
+      <div class="lt"><span class="dot t"></span>Tool</div>
+    </div>
+    <div class="rows" id="rows"></div>
+  </section>
+  <aside class="panel" aria-live="polite">
+    <span class="chip p" id="pChip">Part 1</span>
+    <h2 id="pTitle"></h2>
+    <p class="evline" id="pEv"></p>
+    <p class="say" id="pSay"></p>
+    <div class="legend">
+      <span><span class="dot h"></span>Human</span>
+      <span><span class="dot c"></span>Claude (AI)</span>
+      <span><span class="dot t"></span>Tool</span>
+      <span><span class="evk"></span>Event that starts a step</span>
+    </div>
+  </aside>
+</div>
+<footer>Confidential © 2026 arQuon™. Not for distribution without permission.</footer>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/motion@11.11.13/dist/motion.js"></script>
+<script>
+const PARTS=[
+{name:'Set up once',intro:'Part one happens once. People agree the rules, Claude writes the tests, and the judge that scores answers is checked against people before anyone trusts it.',steps:[
+ {l:'h',ev:'Project approved',t:'Release owner confirms the thresholds in the workbook',s:'The release owner opens the Go and No-Go workbook and confirms each threshold. These numbers decide every result later, so they are agreed before any test is written.'},
+ {l:'h',t:'Platform engineer creates test users and secrets',s:'The platform engineer creates one test user for each role, and a service account. The passwords go into the pipeline secret store, where no person or model reads them.'},
+ {l:'c',t:'Claude writes inventory.py',s:'Claude writes the inventory script. Its only job is to list every route, role and tool it finds in whichever repository it is given.'},
+ {l:'t',tool:'inventory.py',t:'lists the routes, roles and tools in the repository',s:'The inventory script runs against the repository under test. Its output is the list of things that have to be tested, so the tests follow the code and not a fixed product.'},
+ {l:'c',t:'Claude writes one test per gate, with its threshold',s:'Claude writes one test for each gate and ties it to the threshold in the workbook. Claude writes the tests. It never decides a result.'},
+ {l:'t',ev:'Tests written',tool:'pytest and Playwright',t:'run each test on a known-bad case, which must fail',s:'Each new test runs once against a case that is known to be bad, such as a route with its login check removed. A test that passes here could not catch a real fault, so it is rejected.'},
+ {l:'h',ev:'Every test proven',t:'QA lead reviews the tests and merges the core pack',s:'The QA lead reads the tests and merges them. This set is the core pack, and it changes only through a reviewed change.'},
+ {l:'h',ev:'Golden set received from NexTurn',t:'QA lead stores the golden set in git with a version tag',s:'The golden set comes from NexTurn, so nobody has to write it. The QA lead stores it in the release gates repository with a version tag. From here it changes only through a reviewed change.'},
+ {l:'h',ev:'Set versioned',t:'Platform engineer loads the golden set documents into the test environment',s:'The platform engineer loads the source documents behind the golden set into the test environment. Any repository tested later answers from the same material.'},
+ {l:'h',ev:'Documents indexed',t:'QA lead fixes the judge model and its version',s:'The QA lead fixes which model acts as the judge, and which version. The judge scores answers later, so it must not change between releases without a review.'},
+ {l:'t',ev:'Judge fixed',tool:'DeepEval and verdict.py',t:'check the judge against the 100 human-labelled answers',s:'DeepEval has the judge score the one hundred answers that people have already marked. The verdict script then checks three marks. The judge must match people on at least ninety answers. It may call a wrong answer correct at most five times. And Cohen\'s kappa, which corrects for chance, must reach nought point seven.',cap:'DeepEval has the judge score the 100 answers that people have already marked. The verdict script then checks three marks. The judge must match people on at least 90 answers. It may call a wrong answer correct at most 5 times. And Cohen\'s kappa, which corrects for chance, must reach 0.70.'},
+ {l:'h',ev:'Judge misses a mark',t:'QA lead changes the judge or its instructions, and the check runs again',s:'If the judge misses any of the three marks, the QA lead changes the judge or its instructions, and the check runs again. Answer quality is not scored until the judge passes.'},
+ {l:'t',ev:'Judge passes, core pack merged',tool:'Azure Pipelines',t:'sets up the runner, which takes any repository as its input',s:'Azure Pipelines registers the runner. It takes a repository, a commit and a link as its inputs, so the same runner serves any codebase. From now on a release starts a run with nobody pressing a button.'}
+]},
+{name:'Every release',intro:'Part two repeats on every release, for whichever repository it is pointed at. Tools do the testing and set every result. Claude and people step in only when the code has changed.',steps:[
+ {l:'t',ev:'Release branch cut, or a fix is merged',tool:'Azure Pipelines',t:'starts the run with the repository, the commit and the link',s:'A new release branch, or a merged fix, starts the run. Azure Pipelines passes in three things: the repository, the commit under test and the link to the environment. Nothing in the run is tied to one codebase.'},
+ {l:'t',tool:'pytest',t:'checks the link serves that commit',s:'pytest asks the environment which commit it is serving and compares the answer with the commit under test.'},
+ {l:'t',stop:true,ev:'Commit does not match',tool:'Stop',t:'every gate stays Not run',s:'If the two differ, the run stops here. Every gate stays at Not run, because results from the wrong build would mislead you.'},
+ {l:'t',ev:'Commit matches',tool:'inventory.py and git diff',t:'list what this repository holds and what changed',s:'If they match, the inventory script reads the repository it was given and lists its routes, roles and tools. git diff then compares that list with the last run of the same repository. If there is no earlier run, everything counts as new.'},
+ {l:'c',ev:'Inventory changed',t:'Claude drafts tests for the new routes, tools and data paths',s:'When something is new or has changed, Claude drafts tests for those parts and opens a pull request. Tests that do not apply to this repository are left out of the run.'},
+ {l:'h',t:'QA lead approves or rejects the new tests',s:'The QA lead approves or rejects each new test. Nothing from Claude joins the pack without this review.'},
+ {l:'t',ev:'New tests approved, or inventory unchanged',tool:'Syft, Trivy, ScanCode',t:'component list, vulnerabilities, licences',s:'The test run begins. If the inventory did not change, the run arrives here directly with the existing pack. Syft lists every component, Trivy checks them for known vulnerabilities, and ScanCode checks the licences.'},
+ {l:'t',tool:'gitleaks, SonarQube, Semgrep',t:'secrets and code faults',s:'gitleaks searches the code and its history for secrets. SonarQube and Semgrep look for security faults in the code itself.'},
+ {l:'t',tool:'pytest with httpx',t:'API login, roles and leakage',s:'pytest and httpx call the product API as each test user. They check that every route asks for a login, that no role can do more than it should, and that restricted documents do not leak.'},
+ {l:'t',tool:'Playwright',t:'single sign-on, confirmation prompts, exports',s:'Playwright drives a real browser. It signs in through single sign-on, checks that a write action asks for confirmation, and looks for leaks in citations and exports.'},
+ {l:'t',tool:'promptfoo and garak',t:'prompt injection',s:'promptfoo and garak attack the assistant with prompt injection, both directly and through documents.'},
+ {l:'t',tool:'DeepEval',t:'answer quality run on the golden set, shown in part 3',s:'DeepEval then runs the answer quality tests against the golden set. Part three shows that run step by step.'},
+ {l:'t',tool:'Azure Blob Storage',t:'keeps the evidence, tagged by commit',s:'Every report, trace and log is saved to Azure Blob Storage, tagged with the commit, the link and the pack version. A result with no evidence file does not count.'},
+ {l:'t',tool:'verdict.py',t:'compares evidence with the thresholds',s:'The verdict script compares each piece of evidence with its threshold and sets Pass or Fail. This step is plain code. No model is involved.'},
+ {l:'t',tool:'openpyxl',t:'writes the results to the workbook',s:'openpyxl writes each result, the date and the evidence link into the workbook. The Go decision tab then shows Go or No-Go.'}
+]},
+{name:'Answer quality run',intro:'Part three is the answer quality run. It happens inside every release and uses the golden set supplied by NexTurn.',steps:[
+ {l:'h',ev:'Run started by hand',t:'QA lead keeps the three judge marks, or changes them for this run',s:'When a person starts the run, the QA lead can leave the three judge marks as they are or change them for this run. Only the QA lead can do this. A run started automatically by a release branch uses the default marks.'},
+ {l:'t',ev:'Marks changed',tool:'DeepEval and verdict.py',t:'run the judge check again with the new marks',s:'The judge was checked once in part one. If the marks were changed, that check runs again against the new marks before any answer is scored.'},
+ {l:'t',tool:'verdict.py',t:'records the marks used and flags any change from the default',s:'The verdict script records the marks that were used, who set them and when. Any change from the default is written into the workbook note, where the approvers will see it.'},
+ {l:'h',ev:'Judge misses a mark',t:'QA lead changes the judge or its instructions, and the check runs again',s:'If the judge misses any of the new marks, the QA lead changes the judge or its instructions, and the check runs again. No answer is scored until the judge passes.'},
+ {l:'t',ev:'Judge check passed',tool:'pytest with httpx',t:'sends 20 golden questions through the API',s:'The run starts small. pytest and httpx send twenty golden questions through the API, signed in as the service account.',cap:'The run starts small. pytest and httpx send 20 golden questions through the API, signed in as the service account.'},
+ {l:'t',tool:'verdict.py',t:'checks that context, citations and document IDs were captured',s:'The verdict script checks that the retrieved context, the citations and the document identifiers were captured for all twenty answers.',cap:'The verdict script checks that the retrieved context, the citations and the document IDs were captured for all 20 answers.'},
+ {l:'t',stop:true,ev:'Capture incomplete',tool:'Stop',t:'gate E1 fails, E2 to E4 stay Not run',s:'If anything is missing, the evaluation stops here. Gate E1 fails, and gates E2 to E4 stay at Not run, because scores built on incomplete data would mean nothing.'},
+ {l:'t',ev:'Capture complete',tool:'pytest with httpx',t:'sends the full golden set to the environment under test',s:'If the capture is complete, the full golden set goes to the environment under test. Each answer is saved with its retrieved passages, citations and token counts.'},
+ {l:'t',ev:'Answers saved',tool:'DeepEval',t:'scores retrieval: recall at 10, precision and recall',s:'DeepEval scores retrieval first. It measures recall at ten, contextual precision and contextual recall. This is gate E2.',cap:'DeepEval scores retrieval first. It measures recall at 10, contextual precision and contextual recall. This is gate E2.'},
+ {l:'t',tool:'DeepEval with the fixed judge',t:'scores faithfulness, relevancy and correctness',s:'The fixed judge then scores each answer for faithfulness, relevancy and correctness. This is gate E3.'},
+ {l:'t',tool:'DeepEval and verdict.py',t:'count declined and wrongly declined questions',s:'For the questions that have no supported answer, the run counts how many the assistant declined, and how many answerable questions it wrongly declined. This is gate E4.'},
+ {l:'t',ev:'Scores ready',tool:'verdict.py',t:'compares scores, tokens and cost with the last release',s:'The verdict script compares the scores and the tokens per answer with the last release. It also reports the average context size and the cost per answer.'},
+ {l:'c',ev:'Answers saved',t:'Claude drafts the citation audit on 50 sampled answers',s:'Claude samples fifty answers and drafts the citation audit. For each citation it notes whether the cited passage supports the claim.',cap:'Claude samples 50 answers and drafts the citation audit. For each citation it notes whether the cited passage supports the claim.'},
+ {l:'h',ev:'Audit drafted',t:'QA lead checks a sample and confirms or corrects the audit',s:'The QA lead checks a sample of that audit and confirms or corrects it. This is the only place Claude touches a result, so a person has the last word.'},
+ {l:'t',ev:'Scores and audit ready',tool:'Azure Blob Storage, verdict.py, openpyxl',t:'store the evidence, set the results, write the workbook',s:'The evidence goes to Azure Blob Storage, the verdict script sets Pass or Fail against the thresholds, and openpyxl writes the workbook.'}
+]},
+{name:'After the result',intro:'Part four covers what happens after the result: a failed gate, a fix, and the sign-off.',steps:[
+ {l:'c',ev:'A gate fails',t:'Claude drafts the finding from the evidence',s:'When a gate fails, Claude reads the evidence and drafts a finding in plain language. It cannot change the result.'},
+ {l:'t',tool:'Azure Boards',t:'ticket created with the evidence linked',s:'The finding becomes a ticket in Azure Boards with the evidence attached.'},
+ {l:'h',ev:'Failed gate is a Blocker',t:'Engineer must fix it. The risk cannot be accepted',s:'If the failed gate is a Blocker, an engineer has to fix it. The risk on a Blocker cannot be accepted.'},
+ {l:'h',ev:'Failed gate is Required',t:'Engineer fixes it, or the owner accepts the risk with a fix date',s:'If the gate is Required, there are two ways forward. An engineer fixes it, or the release owner accepts the risk and records an owner and a fix date.'},
+ {l:'t',ev:'Fix merged',tool:'Azure Pipelines',t:'reruns from part 2, step 1',s:'A merged fix starts the whole run again from step one, so the fix is tested like everything else.'},
+ {l:'h',ev:'Workbook shows GO',t:'Approvers sign off the release',s:'When the workbook shows Go, the named approvers sign off the release.'}
+]}];
+PARTS.forEach(p=>{let n=0;p.steps.forEach(s=>{s.n=s.stop?null:++n})});
+const LAST=PARTS.length-1;
+const WHO={h:'Human',c:'Claude (AI)',t:'Tool'};
+const $=id=>document.getElementById(id);
+const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const M=window.Motion;
+function anim(node,kf,opt){if(reduce||!node)return;try{if(M&&M.animate){M.animate(node,kf,opt);return}}catch(e){}
+  try{if(kf.opacity)node.animate([{opacity:kf.opacity[0]},{opacity:kf.opacity[1]}],{duration:350,easing:'ease-out'})}catch(e){}}
+
+let part=0,cur=-1,playing=false,reveal=false,tok=0;
+let rowEls=[];
+
+function render(){
+  const rows=$('rows');rows.textContent='';rowEls=[];
+  PARTS[part].steps.forEach((st,i)=>{
+    const r=el('div','row'+(st.stop?' isstop':''));
+    const col={h:2,c:3,t:4}[st.l];
+    if(st.ev){r.append(el('div','ev'+(st.stop?' stop':''),st.ev));
+      if(col>2){const c=el('div','conn');c.style.gridColumn='2 / '+col;r.append(c)}}
+    const b=el('div','box '+st.l+(st.stop?' stop':''));b.style.gridColumn=col;
+    b.append(el('span','num',st.n==null?'!':String(st.n)));
+    b.append(el('span','who',st.stop?'Tool: run stops':WHO[st.l]));
+    const t=el('span','ttl');
+    if(st.tool){t.append(el('b',null,st.tool));t.append(document.createTextNode(': '+st.t))}else t.textContent=st.t;
+    b.append(t);r.append(b);
+    r.tabIndex=0;r.setAttribute('role','button');r.setAttribute('aria-label',(st.n==null?'Stop':'Step '+st.n)+': '+(st.tool?st.tool+': ':'')+st.t);
+    const pick=()=>jump(i);
+    r.addEventListener('click',pick);
+    r.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick()}});
+    rows.append(r);rowEls.push(r);
+  });
+  PARTS.forEach((_,k)=>$('tab'+k).setAttribute('aria-selected',k===part?'true':'false'));
+}
+
+function paint(doAnim){
+  const steps=PARTS[part].steps;
+  rowEls.forEach((r,i)=>{
+    const hidden=reveal&&i>cur;
+    const was=r.style.opacity==='0';
+    r.style.opacity=hidden?'0':'1';
+    r.style.pointerEvents=hidden?'none':'';
+    r.classList.toggle('active',i===cur);
+    if(i===cur&&doAnim){
+      const box=r.querySelector('.box'),ev=r.querySelector('.ev'),conn=r.querySelector('.conn');
+      if(ev)anim(ev,{opacity:[0,1],x:[-18,0]},{duration:0.35});
+      if(conn)anim(conn,{scaleX:[0,1]},{duration:0.4,delay:0.15});
+      anim(box,was?{opacity:[0,1],y:[14,0],scale:[0.96,1]}:{scale:[1,1.03,1]},was?{type:'spring',stiffness:260,damping:22,delay:ev?0.3:0}:{duration:0.4});
+      try{r.scrollIntoView({block:'nearest',behavior:reduce?'auto':'smooth'})}catch(e){}
+    }
+  });
+  const chip=$('pChip');
+  if(cur<0){chip.className='chip p';chip.textContent='Part '+(part+1)+' of '+PARTS.length;$('pTitle').textContent=PARTS[part].name;$('pEv').textContent='';$('pSay').textContent=PARTS[part].intro}
+  else{const st=steps[cur];chip.className='chip '+(st.stop?'stop':st.l);chip.textContent=st.stop?'Run stops':WHO[st.l];
+    $('pTitle').textContent=(st.tool?st.tool+': ':'')+st.t;$('pEv').textContent=st.ev?'Started by the event: '+st.ev:'Follows on from the step above';$('pSay').textContent=st.cap||st.s}
+  $('count').textContent=cur<0?steps.length+' steps':'Step '+(cur+1)+' of '+steps.length;
+  $('prog').style.width=(cur<0?0:(cur+1)/steps.length*100)+'%';
+  $('play').textContent=playing?'Pause':'Play';
+}
+
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const est=t=>Math.max(2600,t.split(/\s+/).length*400+900);
+
+/* Narration: a British English voice from the device first, then a Claude voice, then timed captions. */
+let mode='none',voice=null,ttsCap=null,voiceOn=true;
+const synth=window.speechSynthesis;
+function stopSpeech(){try{synth&&synth.cancel()}catch(e){}try{ttsCap&&ttsCap.stop()}catch(e){}}
+function narrate(text,my){
+  if(!voiceOn||mode==='none')return wait(est(text));
+  if(mode==='claude')return ttsCap.speak(text,{language:'en'}).catch(()=>my===tok?wait(est(text)):null);
+  return new Promise(res=>{
+    const bits=text.match(/[^.!?]+[.!?]+/g)||[text];let n=0,wd=null,finished=false;
+    const done=()=>{if(finished)return;finished=true;clearTimeout(wd);res()};
+    const step=()=>{clearTimeout(wd);if(finished)return;if(my!==tok||n>=bits.length)return done();
+      const txt=bits[n++].trim();let fired=false;const once=()=>{if(fired)return;fired=true;step()};
+      try{const u=new SpeechSynthesisUtterance(txt);u.lang='en-GB';if(voice)u.voice=voice;u.rate=1;
+        u.onend=once;u.onerror=()=>{if(fired)return;fired=true;if(my!==tok)return done();wait(est(txt)).then(step)};
+        wd=setTimeout(once,est(txt)*2+4000);synth.speak(u)}catch(e){wait(est(txt)).then(once)}};
+    step();
+  });
+}
+function setupVoices(){
+  const sel=$('voiceSel'),note=$('vnote');let list=[];
+  try{list=synth?synth.getVoices():[]}catch(e){}
+  const male=v=>/male|daniel|arthur|oliver|malcolm|george|ryan|thomas|james|brian|harry/i.test(v.name)&&!/female/i.test(v.name);
+  const gb=list.filter(v=>/^en[-_]GB/i.test(v.lang)).sort((a,b)=>male(b)-male(a));
+  const keep=sel.value;sel.textContent='';
+  gb.forEach(v=>{const o=el('option',null,v.name+(male(v)?' (male)':''));o.value='w:'+v.name;sel.append(o)});
+  if(ttsCap){const o=el('option',null,'Claude voice');o.value='claude';sel.append(o)}
+  if(!sel.options.length){const o=el('option',null,'No voice available');o.value='none';sel.append(o)}
+  if(keep&&[...sel.options].some(o=>o.value===keep))sel.value=keep;
+  const v=sel.value;
+  if(v==='claude'){mode='claude';voice=null;note.textContent='No British English voice was chosen. Narration uses a Claude voice.'}
+  else if(v==='none'){mode='none';voice=null;note.textContent='This device offers no narration voice. The captions advance on a timer.'}
+  else{mode='web';voice=gb.find(x=>'w:'+x.name===v)||null;
+    note.textContent=voice&&male(voice)?'Narration voice: '+voice.name+', British English.':'Narration voice: '+(voice?voice.name:'default')+'. This device lists no British male voice by name, so choose another from the list if one suits better.'}
+  sel.disabled=v==='none';
+}
+
+async function runFrom(i){
+  const my=++tok;const steps=PARTS[part].steps;
+  for(let k=i;k<steps.length;k++){
+    cur=k;paint(true);
+    await narrate(k<0?PARTS[part].intro:steps[k].s,my);
+    if(my!==tok)return;
+    await wait(450);if(my!==tok)return;
+  }
+  if(part<LAST){part++;cur=-1;reveal=true;render();runFrom(-1)}
+  else{playing=false;paint(false)}
+}
+function play(){
+  if(playing){playing=false;tok++;stopSpeech();paint(false);return}
+  playing=true;
+  if(!reveal||cur>=PARTS[part].steps.length-1){reveal=true;cur=-1;paint(false);runFrom(-1)}
+  else runFrom(cur);
+}
+function jump(i){const steps=PARTS[part].steps;cur=Math.max(-1,Math.min(steps.length-1,i));reveal=true;stopSpeech();
+  if(playing)runFrom(cur);else{tok++;paint(true)}}
+function setPart(p){part=p;cur=-1;reveal=false;tok++;stopSpeech();const was=playing;render();
+  if(was){reveal=true;paint(false);runFrom(-1)}else paint(false)}
+
+$('play').addEventListener('click',play);
+$('next').addEventListener('click',()=>{if(cur>=PARTS[part].steps.length-1){if(part<LAST){const was=playing;setPart(part+1);if(!was){reveal=true;paint(false)}}}else jump(cur+1)});
+$('back').addEventListener('click',()=>jump(cur-1));
+$('all').addEventListener('click',()=>{playing=false;tok++;stopSpeech();reveal=false;cur=-1;paint(false)});
+PARTS.forEach((_,k)=>$('tab'+k).addEventListener('click',()=>setPart(k)));
+$('voiceOn').addEventListener('change',e=>{voiceOn=e.target.checked;if(!voiceOn)stopSpeech();else if(playing)runFrom(cur)});
+$('voiceSel').addEventListener('change',()=>{setupVoices();if(playing){stopSpeech();runFrom(cur)}});
+document.addEventListener('keydown',e=>{if(e.target.closest('select,input,button,[role=button]'))return;
+  if(e.key==='ArrowRight')$('next').click();else if(e.key==='ArrowLeft')$('back').click();else if(e.key===' '){e.preventDefault();play()}});
+
+render();paint(false);setupVoices();
+if(synth){try{synth.addEventListener('voiceschanged',setupVoices)}catch(e){synth.onvoiceschanged=setupVoices}setTimeout(setupVoices,600)}
+try{window.claude&&window.claude.use&&window.claude.use('tts').then(t=>{if(t){ttsCap=t;setupVoices()}}).catch(()=>{})}catch(e){}
+addEventListener('pagehide',stopSpeech);
+</script>
+</body>
+</html>
